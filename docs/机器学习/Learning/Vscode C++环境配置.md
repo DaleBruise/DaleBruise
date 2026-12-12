@@ -16,6 +16,35 @@
 
 首先对于 MacOS 来讲，环境配置相对 Windows 会简单很多，我们需要下载 Xcode（*一般直接在 App Store 上下载即可*）。Xcode 包含了 clang++ 和 lldb 这两个必要的库。一般 MacOS 上用 lldb 就可以了。
 
+一套能运行的一套能编译、运行、调试、跳转 / 补全的 C++ 环境，分成**底层工具链 + 构建系统 + LSP（智能提示跳转） + 调试适配器 + 编辑器插件**五块。一个通用的组件清单如下所示：
+
+- 编译器
+  - Linux：`g++`（GCC）或者 `clang++`（LLVM）
+  - MacOS：系统自带 `clang++`（Xcode Command Line Tools）；也可以用 `brew install gcc` 装 GCC 负责把 `.cpp` 翻译成机器码
+- 构建工具链
+  - CMake（元构建器）+ Ninja（推荐，快）；或者 CMake + Make；也可以直接用 Make
+- LSP服务：clangd
+  - 负责：跳定义、找引用、悬停看类型、实时报错、自动补全。依赖 `compile_commands.json`，CMake 可以导出它。
+- 调试器
+  - Linux：`gdb`（配合 GCC）、`lldb`（配合 Clang）
+  - MacOS：优先 `lldb`（原生）编辑器通过插件调用它做断点、单步、看变量。
+
+由于我个人会混淆一些工具的作用和使用场景，所以我在下面将这些工具进行了对比：
+
+| 工具| 定位 | 产出 / 读取 |
+|-------|----------|---------------|
+| **make** | 传统构建驱动 | 读 Makefile |
+| **ninja** | 高速构建驱动 | 读 build.ninja |
+| **MSBuild** | VS 构建驱动 | 读 sln /vcxproj |
+| **CMake** | 元构建生成器 | 读 CMakeLists.txt，输出上面三者的构建文件 |
+| **clangd** | LSP 语言服务 | 读 compile_commands.json，用于编辑器智能提示 |
+
+一句话可以总结为：
+
+- **CMake、Make、Ninja、VSBuild**：是「构建系统 / 构建驱动」，负责安排编译流程、管理依赖、调度编译器；
+- **Clangd**：不是编译器，是给编辑器用的语言服务（LSP），用来补全、跳转、报错；
+- 真正干活翻译 C/C++ 代码的是编译器：`gcc` / `clang` / MSVC。
+
 在命令行上输入以下指令，查看你是否已经正确安装了这两个库：  
 
 ```bash title="bash" linenums="1"
