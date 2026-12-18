@@ -76,6 +76,7 @@ Blender Framwork
 | `IMB_` / `BLF_` / `SEQ_` | 图像缓冲 / 字体 / 序列器 |
 | `MEM_` | 带统计的分配器（调试用，MEM_guardedalloc） |
 | `CTX_` | bContext 访问宏（CTX_data_scene(C)） |
+| `CLG_` | blender自带的开发者用的诊断日志 |
 
 其中 RNA 的属性setter 在源码中搜不到。obj.location 的赋值由 makesrna 生成，源码里只有声明。
 
