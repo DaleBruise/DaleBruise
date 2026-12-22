@@ -1,8 +1,8 @@
-# README：Blender 5.4 Alpha版本
+## README：Blender 5.4 Alpha版本
 
 该分析笔记是对 **Blender** 的 5.4 发行版本进行了阅读和分析，其中主要对渲染部分和物理引擎部分着重进行了阅读和记录。
 
-## Framework
+### Framework
 
 **Blender** 的架构由“五层依赖 + 两套数据表示 + 一个中心数据库”组成；它不是 **MVC（Model View Controller）**，也不是 **ECS（Entity Component System）**。其代码结构如下所示：
 
@@ -58,7 +58,7 @@ Blender Framwork
 | `asset_system` `editors` | 资产管理、着色器 FX、序列器、ikplugin、freestyle、blentranslation… |
 
 
-## Naming Rules
+### Naming Rules
 
 | 前缀 | 含义 |
 | --- | --- |
@@ -80,7 +80,7 @@ Blender Framwork
 
 其中 RNA 的属性setter 在源码中搜不到。obj.location 的赋值由 makesrna 生成，源码里只有声明。
 
-## 全局宏定义
+### 全局宏定义
 
 blender源码中设置了很多的跨平台、工具用途等的宏定义设置，如下表格解释了这些定义。
 
