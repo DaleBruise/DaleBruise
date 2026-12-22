@@ -87,6 +87,9 @@ blender源码中设置了很多的跨平台、工具用途等的宏定义设置�
 | 宏定义 | 含义 |
 | --- | --- |
 | `WITH_PYTHON_MODULE` | Blender CMake 构建系统定义的**全局条件编译宏**，查看是否将整个blender作为一个python的模块来提供服务。在进行building的过程中，可以设置这一变量，使得最终生成的结果是可以被作为一个 `py` 库进行调用 |
-| `BKE_` | Blender Kernel，领域核心逻辑 |
+
+
+
+--- 
 
 **Updating……**
