@@ -80,6 +80,13 @@ Blender Framwork
 
 其中 RNA 的属性setter 在源码中搜不到。obj.location 的赋值由 makesrna 生成，源码里只有声明。
 
-## 关键链路
+## 全局宏定义
+
+blender源码中设置了很多的跨平台、工具用途等的宏定义设置，如下表格解释了这些定义。
+
+| 宏定义 | 含义 |
+| --- | --- |
+| `WITH_PYTHON_MODULE` | Blender CMake 构建系统定义的**全局条件编译宏**，查看是否将整个blender作为一个python的模块来提供服务。在进行building的过程中，可以设置这一变量，使得最终生成的结果是可以被作为一个 `py` 库进行调用 |
+| `BKE_` | Blender Kernel，领域核心逻辑 |
 
 **Updating……**
