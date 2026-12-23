@@ -260,9 +260,56 @@ void seed(uint32_t seed) {
 - 重复三轮：让“种子变化 1 → 初始状态、前几个输出全都大变”，即爱好者所谓的 avalanche（雪崩）效果。
 
 
-### 7. Render Engines Initiation
+### 7. void WM_init_splash_on_startup(bContext *C);
+
+Splash就是一打开blender之后弹出来的提示窗口，这个窗口可以让用户选择是新建文件还是选择打开之前打开过的文件。但是一般来讲，Splash作为欢迎窗口就是说明在上一次关闭Blender之前没有打开或者保存过一个文件。函数本身是很简单的逻辑，比较关键的函数是 `void WM_init_splash(bContext *C)`，其定义如下所示：
+
+```cpp
+void WM_init_splash(bContext *C)
+{
+  wmWindowManager *wm = CTX_wm_manager(C);
+  /* NOTE(@ideasman42): this should practically never happen. */
+  if (wm->windows.is_empty()) [[unlikely]] {
+    return;
+  }
+
+  wmWindow *prevwin = CTX_wm_window(C);
+  CTX_wm_window_set(C, wm->windows.first());
+  WM_operator_name_call(C, "WM_OT_splash", wm::OpCallContext::InvokeDefault, nullptr, nullptr);
+  CTX_wm_window_set(C, prevwin);
+}
+```
+
+其功能就是将这个 `window` 添加到 `bContext` 中的一个位置上。这样在进行绘制的时候就可以将这个部分进行统一的绘制。这个函数中没有任何的关于GPU绘制的部分，只有将splash模块放进上下文的操作。
 
 
---- 
+### 8. WM_main
 
-**Updating**
+`WM_main` 函数是整个程序最关键的主循环，整个程序的所有功能基本上从这个程序中执行和完成。具体这个函数中的内容放在别的文件中解释和记录，其函数定义如下所示：
+
+```cpp
+void WM_main(bContext *C)
+{
+  PRF_scope(ProfileCategory::Core);
+  /* Single refresh before handling events.
+   * This ensures we don't run operators before the depsgraph has been evaluated. */
+  wm_event_do_refresh_wm_and_depsgraph(C);
+
+  while (true) {
+
+    /* Get events from ghost, handle window events, add to window queues. */
+    wm_window_events_process(C);
+
+    /* Per window, all events to the window, screen, area and region handlers. */
+    wm_event_do_handlers(C);
+
+    /* Events have left notes about changes, we handle and cache it. */
+    wm_event_do_notifiers(C);
+
+    /* Execute cached changes draw. */
+    wm_draw_update(C);
+
+    PRF_frame_mark;
+  }
+}
+```
