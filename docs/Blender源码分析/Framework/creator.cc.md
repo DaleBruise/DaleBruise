@@ -206,5 +206,63 @@ template<typename T> inline TypedBuffer<CPPType> cpp_type_impl{};
 我认为最关键的原因应该就是后面两个点，这是因为在复杂的程序环境中构造顺序最好是进行统一的操作，从而能够得到顺畅和正确的编译过程。C++标准库中部分类型也是这么做的，例如`function`，以及一些容器的SBO，用了「内联对齐字节+容量为0时不用+吵了就搬到堆去」这样一个流程。
 
 
-### 6. Render Engines Initiation
+### 6. Render Engines Texture and RNG Initiation
 
+`RNG` 的全称叫做 Random Number Generator，即是一个随机数生成器，准确地说是一个伪随机数生成器。计算机本身是确定的：同样的输入永远得到同样的输出。所以软件里说的随机，其实是伪随机，即一套数学公式生成一串看起来杂乱无章、分布均匀、统计上很像随机的数字。它有两个关键概念：
+
+- **种子（seed）** ​：一个起点数字。同一个种子必然生成同一串序列；换个种子，序列就变了。
+- **状态（state）** ​：发生器内部记着“当前算到哪了”。Blender 的 `RandomNumberGenerator`就是一个 8 字节的 `uint64_t x_`：
+
+在Blender中，`RNG` 的作用主要是生成随机的噪声纹理生成，以及一些路径追踪渲染中随机取某一个方向上的光线上的蒙特卡洛积分。并且，Blender基本上为每一个线程都提供了 `RNG` 的访问和修改。如果说使用一个随机数然后使用锁来进行控制的话，那么其热循环中的开销会很大：
+
+```cpp
+RNG_THREAD_ARRAY *rngarr = MEM_new<RNG_THREAD_ARRAY>("random_array");
+```
+
+具体是如何设置随机数如下段代码所示：
+
+```cpp
+RNG_THREAD_ARRAY *BLI_rng_threaded_new() {
+  uint i;
+  RNG_THREAD_ARRAY *rngarr = MEM_new<RNG_THREAD_ARRAY>("random_array");
+
+  for (i = 0; i < BLENDER_MAX_THREADS; i++)
+    BLI_rng_srandom(&rngarr->rng_tab[i], uint(clock()));
+
+  return rngarr;
+}
+
+void BLI_rng_srandom(RNG *rng, uint seed) {
+  rng->rng.seed_random(seed);
+}
+
+void RandomNumberGenerator::seed_random(uint32_t seed) {
+  this->seed(seed + hash[seed & 255]);
+  seed = this->get_uint32();
+  this->seed(seed + hash[seed & 255]);
+  seed = this->get_uint32();
+  this->seed(seed + hash[seed & 255]);
+}
+
+/**
+  * Set the seed for future random numbers.
+*/
+void seed(uint32_t seed) {
+  constexpr uint64_t lowseed = 0x330E;
+  x_ = (uint64_t(seed) << 16) | lowseed;
+}
+```
+
+`this->get_uint32()` 是把相邻结果之差对 `2^31` 取模，几乎都是常数 `0x6f767336`（只差最低位的进位）——因为 `X_1(s)` 是关于 `s` 的仿射函数。后果是：如果调用者传 `seed=0,1,2,...`（帧号、循环变量、物体编号、几何节点 ID 都是这种小整数），前几个随机数会呈近似等差数列而不是彼此独立，立刻就能看出规律或条纹。`seed_random` 正是解决这一点：
+
+- `seed + hash[seed & 255]`：按低 8 位查表加偏移，把原本的线性关系打乱成非线性的；
+- `get_uint32()`：做一次 LCG 乘法加常数并取高位，让 32 位种子的每一位扩散到整个 48 位状态；
+- 重复三轮：让“种子变化 1 → 初始状态、前几个输出全都大变”，即爱好者所谓的 avalanche（雪崩）效果。
+
+
+### 7. Render Engines Initiation
+
+
+--- 
+
+**Updating**
