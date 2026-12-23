@@ -17,7 +17,7 @@ int main(int argc,
 ```
 
 
-### 2. main_callback_setup
+### 2. Main Callback Setup
 
 这个函数定义使用了一个全局函数指针变量的定义 + 初始化。是Blender MEM内存管理模块是西安接口与底层实现解耦的一种手法。
 
@@ -204,4 +204,7 @@ template<typename T> inline TypedBuffer<CPPType> cpp_type_impl{};
 - **存储只做“对齐的地皮”，构造由注册去做**：这就是 `TypedBuffer<CPPType>` + placement new 的意义——`TypedBuffer` 只有对齐好的零值字节（可以常量初始化、进 __DATA、无构造无析构开销），真正的 `CPPType` 对象在注册时原地构造，退出时 `destroy_at`。这样既得到“静态存储期 + 地址稳定”，又得到“构造时机可控 + 只构造一次”。
 
 我认为最关键的原因应该就是后面两个点，这是因为在复杂的程序环境中构造顺序最好是进行统一的操作，从而能够得到顺畅和正确的编译过程。C++标准库中部分类型也是这么做的，例如`function`，以及一些容器的SBO，用了「内联对齐字节+容量为0时不用+吵了就搬到堆去」这样一个流程。
+
+
+### 6. Render Engines Initiation
 
