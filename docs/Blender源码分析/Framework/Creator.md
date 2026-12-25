@@ -260,7 +260,7 @@ void seed(uint32_t seed) {
 - 重复三轮：让“种子变化 1 → 初始状态、前几个输出全都大变”，即爱好者所谓的 avalanche（雪崩）效果。
 
 
-### 7. void WM_init_splash_on_startup(bContext *C);
+### 7. `void WM_init_splash_on_startup(bContext *C)`
 
 Splash就是一打开blender之后弹出来的提示窗口，这个窗口可以让用户选择是新建文件还是选择打开之前打开过的文件。但是一般来讲，Splash作为欢迎窗口就是说明在上一次关闭Blender之前没有打开或者保存过一个文件。函数本身是很简单的逻辑，比较关键的函数是 `void WM_init_splash(bContext *C)`，其定义如下所示：
 

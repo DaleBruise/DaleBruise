@@ -1,7 +1,7 @@
 ## Window Manager Main Function
 
 
-### 1. void WM_main(bContext *C)
+### 1. `void WM_main(bContext *C)`
 
 接着上一个部分，我们再次从`WM_main`函数来将具体在程序运行过程中发生了什么，其定义我们再放出来：
 
@@ -33,7 +33,6 @@ void WM_main(bContext *C)
 ```
 
 可以看到程序由死循环中的五个函数来定义，我们从`wm_event_do_refresh_wm_and_depsgraph`来开始。
-
 
 
 ### 2. Depsgraph
@@ -199,7 +198,35 @@ Depsgraph::Depsgraph(Main *bmain, Scene *scene, ViewLayer *view_layer, eEvaluati
 
 ##### To be Continued...
 
-### 3. void wm_window_events_process(const bContext *C)
+
+### 3. `void wm_window_events_process(const bContext *C)`
 
 此函数把这一轮能拿到的东西集中收进来，变成 `wmEvent` 放进窗口的事件队列。它不处理事件、也不画图，只负责将所有事件统计起来。
 
+blender通过使用 `GHOST_ISystem` 抽象平台层来和操作系统要事件。然后查看后台运行的线程任务，通过使用 `wm_jobs_handle_finished(C)` 收割后台任务。`wm.jobs` 是 `WM` 管理的线程化后台任务（打开/保存 `.blend`、渲染、导入导出、大文件读取等，见 `wm_jobs.cc:777`）。它们在工作线程跑，主线程不能在那里碰 UI。这里每轮检查：已完成的任务调用其 end 回调、释放数据、必要时重新启动或移除，并补发 `NC_WM | ND_JOB` 等 notifier。这样后台任务结束时界面能及时刷新，而不用另开线程碰 UI。
+
+还有一些比较关键的函数例如：`GPU_render_begin()`，`GPU_render_end()`这两个函数就是用来将这一段中产生的临时图形对象得到释放。具体来讲，对于MacOS的Metal来说，主要就是在每一次render之前也就是需要使用GPU资源之前，进行一次边界声明：使用一个线程局部的嵌套深度计数器，一开始的时候，必须要分配资源，从而才能在这个线程中再次开辟空间去使用。然后就通过这些手动释放GPU资源完成图形资源的释放。
+
+
+### 4. `void wm_event_do_handlers(bContext *C)`
+
+##### To be Continued...
+
+
+### 5. `wm_draw_update(bContext *C)`
+
+当我们完成对于整个程序事件的扫描和修改后，就需要在图形层面进行的修改和处理进行渲染，无论是软件界面上的，还是说实际图形、模型渲染上的，都需要在这个函数上进行修改和操作。
+
+首先是要打开GPU的锁，在对buffer进行处理的过程中，就不能允许GPU写入数据了，同样的，也有一些GPU的上下文也不能进行修改，而且也是为了不影响Depsgraph的正常运作。然后打开GPU的资源池，并为其配置一个新的空间。
+
+#### 1️⃣ `GPU_shader_compiler_reset_frame_pipeline_tracking()`
+
+首先我们要查看画面中是否有动画在进行播放，或者说是有用户在拖动播放条进行逐帧浏览。如果有，就要执行着色，该函数就是进充值按需编译的管线计数，让 `bpy.app.is_job_running("SHADER_COMPILATION")` 能够反映上一帧上在编译上使用的资源情况。
+
+#### 2️⃣ `wm_window_clear_drawable(wm)`
+
+其次，强制每一帧至少激活一次GPU的上下文，保证默认的framebuffer指向最新的backbuffer，这是MacOS中的Metal的强制要求。
+
+
+
+##### To be Continued...
